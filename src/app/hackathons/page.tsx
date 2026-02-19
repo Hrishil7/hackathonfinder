@@ -11,7 +11,7 @@ import { saveHackathons } from '@/lib/hackathon-store'
 import { useGeolocation } from '@/hooks/useGeolocation'
 import { normalizeCountry } from '@/lib/utils'
 
-const ALL_TAGS = ['AI', 'Web3', 'Cloud', 'Full Stack', 'IoT', 'FinTech', 'Healthcare', 'Beginner-Friendly', 'GenAI', 'Blockchain', 'Mobile', 'Data Science']
+const ALL_TAGS = ['AI', 'Web3', 'Blockchain', 'Beginner Friendly', 'Health', 'IoT', 'FinTech', 'Social Good', 'Cloud', 'Mobile', 'Data Science', 'Full Stack', 'MLH', 'Open Ended', 'Education', 'Gaming']
 
 type TabKey = 'hackathons' | 'buildathons' | 'tech-events'
 
@@ -117,8 +117,7 @@ export default function BrowsePage() {
         const all = hackathons.length > 0 ? hackathons : seedHackathons
         return all.filter(h => {
             const endDate = new Date(h.end_date)
-            const regDeadline = new Date(h.registration_deadline)
-            return endDate > now && regDeadline > now
+            return endDate > now
         })
     }, [hackathons, seedHackathons])
 
@@ -127,8 +126,14 @@ export default function BrowsePage() {
             // 1. Mode Filter
             if (modeFilter !== 'all' && h.mode !== modeFilter) return false
 
-            // 2. Tag Filter
-            if (selectedTags.length > 0 && !selectedTags.some(t => h.tags.includes(t))) return false
+            // 2. Tag Filter — case-insensitive partial match
+            if (selectedTags.length > 0 && !selectedTags.some(selected => {
+                const sel = selected.toLowerCase()
+                return h.tags.some(tag => {
+                    const t = tag.toLowerCase()
+                    return t.includes(sel) || sel.includes(t)
+                })
+            })) return false
 
             // 3. Search Query
             if (searchQuery.trim()) {
@@ -147,9 +152,9 @@ export default function BrowsePage() {
                 // Strict: Must be in same country
                 if (normalizeCountry(h.country) !== normalizeCountry(userCountry)) return false
             } else if (h.mode === 'online') {
-                // If Global toggle is OFF, show only Local (same country)
+                // If Global toggle is OFF, show only same-country or country-less (global) events
                 if (!showGlobalOnline && h.country && normalizeCountry(h.country) !== normalizeCountry(userCountry)) return false
-                if (!showGlobalOnline && !h.country) return false
+                // When global is off, still show events with null country (they're accessible from anywhere)
             }
 
             return true
